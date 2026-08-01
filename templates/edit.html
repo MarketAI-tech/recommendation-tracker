@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel wide">
+    <h2>Edit Recommendation</h2>
+    <form action="{{ url_for('update_recommendation_route', rec_id=rec.id) }}" method="post" class="review-grid">
+        <label>Recommendation Date <input type="date" name="recommendation_date" value="{{ rec.recommendation_date }}" required></label>
+        <label>Category <input name="category" value="{{ rec.category or '' }}"></label>
+        <label>Period <input name="period" value="{{ rec.period or '' }}"></label>
+        <label>Action
+            <select name="action">
+                <option value="Buy" {% if rec.action == "Buy" %}selected{% endif %}>Buy</option>
+                <option value="Sell" {% if rec.action == "Sell" %}selected{% endif %}>Sell</option>
+            </select>
+        </label>
+        <label>Symbol <input name="symbol" value="{{ rec.symbol }}" required></label>
+        <label class="span-2">Stock Name <input name="stock_name" value="{{ rec.stock_name }}" required></label>
+        <label>CMP <input type="number" step="0.01" name="cmp" value="{{ rec.cmp }}" required></label>
+        <label>SL <input type="number" step="0.01" name="sl" value="{{ rec.sl }}" required></label>
+        <label>TGT 1 <input type="number" step="0.01" name="tgt1" value="{{ rec.tgt1 or '' }}"></label>
+        <label>TGT 2 <input type="number" step="0.01" name="tgt2" value="{{ rec.tgt2 or '' }}"></label>
+        <label class="span-2">Source <input name="source" value="{{ rec.source or '' }}"></label>
+        <label class="span-2">Notes <textarea name="notes" rows="3">{{ rec.notes or '' }}</textarea></label>
+        <div class="actions span-2">
+            <a class="secondary-button" href="{{ url_for('index') }}">Back</a>
+            <button type="submit">Save Changes</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

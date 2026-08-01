@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recommendation Performance Report</title>
+    <style>
+        :root {
+            --ink: #111827;
+            --muted: #64748b;
+            --line: #dbe3ea;
+            --panel: #ffffff;
+            --bg: #f4f7f9;
+            --accent: #0f766e;
+            --good: #15803d;
+            --bad: #b42318;
+            --warn: #b45309;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+        .page {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 34px;
+        }
+        .hero {
+            display: flex;
+            justify-content: space-between;
+            gap: 28px;
+            align-items: flex-end;
+            padding: 30px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+        }
+        .eyebrow {
+            margin: 0 0 8px;
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0;
+            text-transform: uppercase;
+        }
+        h1 {
+            margin: 0;
+            font-size: 34px;
+            letter-spacing: 0;
+        }
+        h2 {
+            margin: 0 0 16px;
+            font-size: 18px;
+            letter-spacing: 0;
+        }
+        .date {
+            color: var(--muted);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+            margin: 18px 0;
+        }
+        .stat,
+        .section {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+        }
+        .stat {
+            padding: 16px;
+        }
+        .stat span {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .stat strong {
+            display: block;
+            margin-top: 8px;
+            font-size: 24px;
+        }
+        .section {
+            padding: 22px;
+            margin-top: 18px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th,
+        td {
+            padding: 11px 10px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            color: #475569;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        .good { color: var(--good); font-weight: 800; }
+        .bad { color: var(--bad); font-weight: 800; }
+        .muted { color: var(--muted); }
+        .note {
+            margin: 18px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        @media print {
+            body { background: #ffffff; }
+            .page { padding: 0; }
+            .section, .stat, .hero { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <section class="hero">
+            <div>
+                <p class="eyebrow">Research Desk Performance</p>
+                <h1>Recommendation Performance Report</h1>
+            </div>
+            <div class="date">Generated on {{ generated_on }}</div>
+        </section>
+
+        <section class="stats">
+            <article class="stat"><span>Total Calls</span><strong>{{ total }}</strong></article>
+            <article class="stat"><span>Target Hit</span><strong>{{ target_hit }}</strong></article>
+            <article class="stat"><span>SL Hit</span><strong>{{ sl_hit }}</strong></article>
+            <article class="stat"><span>Active</span><strong>{{ active }}</strong></article>
+            <article class="stat"><span>Pending History</span><strong>{{ history_needed }}</strong></article>
+            <article class="stat"><span>Success Ratio</span><strong>{{ success_ratio }}%</strong></article>
+        </section>
+
+        <section class="section">
+            <h2>Top Performing Calls</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Symbol</th>
+                        <th>Stock</th>
+                        <th>Entry</th>
+                        <th>Exit</th>
+                        <th>Hit Date</th>
+                        <th>Return</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in winners %}
+                    <tr>
+                        <td>{{ row.recommendation_date }}</td>
+                        <td><strong>{{ row.symbol }}</strong></td>
+                        <td>{{ row.stock_name }}</td>
+                        <td>{{ "%.2f"|format(row.cmp) }}</td>
+                        <td>{{ "%.2f"|format(row.exit_price) }}</td>
+                        <td>{{ row.exit_date }}</td>
+                        <td class="good">{{ row.return_pct }}%</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="muted">No completed target-hit calls are available yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="section">
+            <h2>Recent Closed Calls</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Symbol</th>
+                        <th>Stock</th>
+                        <th>Status</th>
+                        <th>Exit Date</th>
+                        <th>Return</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in closed_recent %}
+                    <tr>
+                        <td>{{ row.recommendation_date }}</td>
+                        <td><strong>{{ row.symbol }}</strong></td>
+                        <td>{{ row.stock_name }}</td>
+                        <td>{{ row.status }}</td>
+                        <td>{{ row.exit_date }}</td>
+                        <td class="{% if row.return_pct >= 0 %}good{% else %}bad{% endif %}">{{ row.return_pct }}%</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="muted">No closed calls are available yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p class="note">This report is generated from tracked recommendations and available daily OHLC price history. Rows marked as pending history are excluded from measured success calculations until complete historical data is available.</p>
+        </section>
+    </main>
+</body>
+</html>

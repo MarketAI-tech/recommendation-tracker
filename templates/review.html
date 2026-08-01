@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel wide">
+    <h2>Review Parsed Recommendation</h2>
+    <form action="{{ url_for('create_recommendation') }}" method="post" class="review-grid">
+        <input type="hidden" name="raw_message" value="{{ parsed.raw_message }}">
+        <label>Recommendation Date <input type="date" name="recommendation_date" value="{{ parsed.recommendation_date }}" required></label>
+        <label>Category <input name="category" value="{{ parsed.category }}"></label>
+        <label>Period <input name="period" value="{{ parsed.period }}"></label>
+        <label>Action
+            <select name="action">
+                <option value="Buy" {% if parsed.action == "Buy" %}selected{% endif %}>Buy</option>
+                <option value="Sell" {% if parsed.action == "Sell" %}selected{% endif %}>Sell</option>
+            </select>
+        </label>
+        <label>Symbol <input name="symbol" value="{{ parsed.symbol }}" required></label>
+        <label class="span-2">Stock Name <input name="stock_name" value="{{ parsed.stock_name }}" required></label>
+        <label>CMP <input type="number" step="0.01" name="cmp" value="{{ parsed.cmp }}" required></label>
+        <label>SL <input type="number" step="0.01" name="sl" value="{{ parsed.sl }}" required></label>
+        <label>TGT 1 <input type="number" step="0.01" name="tgt1" value="{{ parsed.tgt1 }}"></label>
+        <label>TGT 2 <input type="number" step="0.01" name="tgt2" value="{{ parsed.tgt2 or '' }}"></label>
+        <label class="span-2">Source <input name="source" value="{{ parsed.source }}"></label>
+        <label class="span-2">Notes <textarea name="notes" rows="3"></textarea></label>
+        <div class="actions span-2">
+            <a class="secondary-button" href="{{ url_for('index') }}">Back</a>
+            <button type="submit">Save Recommendation</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

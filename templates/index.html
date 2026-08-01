@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="stats-grid">
+    <article class="stat">
+        <span>Total Calls</span>
+        <strong>{{ summary.total }}</strong>
+    </article>
+    <article class="stat">
+        <span>Active</span>
+        <strong>{{ summary.active }}</strong>
+    </article>
+    <article class="stat">
+        <span>Target Hit</span>
+        <strong>{{ summary.tgt_hit }}</strong>
+    </article>
+    <article class="stat">
+        <span>SL Hit</span>
+        <strong>{{ summary.sl_hit }}</strong>
+    </article>
+    <article class="stat">
+        <span>Success Ratio</span>
+        <strong>{{ summary.success_ratio }}%</strong>
+    </article>
+</section>
+
+<section class="work-grid">
+    <div class="panel">
+        <h2>Paste Recommendation</h2>
+        <form action="{{ url_for('parse_message') }}" method="post" class="stack">
+            <label>
+                Recommendation Date
+                <input type="date" name="recommendation_date" required>
+            </label>
+            <label>
+                Message
+                <textarea name="message" rows="7" placeholder="POSITIONAL 6/9 Months Buy Vedanta Aluminium Metal Ltd CMP 458 SL 424 TGT 590/600 : BSSPL -BADJATE" required></textarea>
+            </label>
+            <button type="submit">Parse Message</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h2>Reports & Imports</h2>
+        <div class="stack">
+            <p class="hint">Download a polished performance report for client presentation, print-to-PDF, or social media screenshots.</p>
+            <a class="secondary-button" href="{{ url_for('download_client_report') }}">Download Presentation Report</a>
+        </div>
+        <form action="{{ url_for('import_recommendations') }}" method="post" enctype="multipart/form-data" class="stack">
+            <p class="hint">Import old recommendations from WhatsApp TXT, or CSV/Excel with Date + Message. Direct columns Date, Symbol, Stock Name, Action, CMP, SL, TGT1, TGT2 are also supported.</p>
+            <input type="file" name="recommendation_file" accept=".txt,.csv,.xlsx,.xls" required>
+            <button type="submit">Import Recommendations</button>
+        </form>
+        <form action="{{ url_for('import_prices') }}" method="post" enctype="multipart/form-data" class="stack">
+            <p class="hint">Import CSV/Excel price data with Symbol, Date, High, Low, Close. Common exchange price-file headers are also supported.</p>
+            <input type="file" name="price_file" accept=".csv,.xlsx,.xls" required>
+            <button type="submit">Import Price File</button>
+        </form>
+        <div class="stack divider">
+            <p class="hint">Download rows that need symbol review, enter corrected symbols, then import the completed file.</p>
+            <a class="secondary-button" href="{{ url_for('download_missing_symbols') }}">Download Symbol Review List</a>
+            <form action="{{ url_for('import_symbol_corrections') }}" method="post" enctype="multipart/form-data" class="stack compact-stack">
+                <input type="file" name="symbol_file" accept=".csv,.xlsx,.xls" required>
+                <button type="submit">Import Symbol Corrections</button>
+            </form>
+        </div>
+        <form action="{{ url_for('import_data_api') }}" method="post" class="stack divider">
+            <label>
+                Data API Access Token
+                <input type="password" name="api_token" placeholder="{% if has_saved_token %}Saved token will be used{% else %}Paste access token{% endif %}">
+            </label>
+            <label class="check-row">
+                <input type="checkbox" name="save_token" {% if not has_saved_token %}checked{% endif %}>
+                Save token locally
+            </label>
+            <label>
+                Fallback Days
+                <input type="number" name="days" min="1" max="365" value="10">
+            </label>
+            <button type="submit">Fetch Historical Prices</button>
+        </form>
+    </div>
+</section>
+
+<section class="table-section">
+    <div class="section-bar">
+        <h2>Recommendations</h2>
+        <form method="get">
+            <select name="status" onchange="this.form.submit()">
+                {% for status in ["All", "Active", "History Needed", "TGT1 Hit", "TGT2 Hit", "SL Hit"] %}
+                    <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Symbol</th>
+                    <th>Stock</th>
+                    <th>Action</th>
+                    <th>CMP</th>
+                    <th>SL</th>
+                    <th>TGT</th>
+                    <th>LTP</th>
+                    <th>Status</th>
+                    <th>Hit Dates</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in recommendations %}
+                    <tr>
+                        <td>{{ rec.recommendation_date }}</td>
+                        <td><strong>{{ rec.symbol }}</strong></td>
+                        <td>{{ rec.stock_name }}</td>
+                        <td>{{ rec.action }}</td>
+                        <td>{{ "%.2f"|format(rec.cmp) }}</td>
+                        <td>{{ "%.2f"|format(rec.sl) }}</td>
+                        <td>{{ rec.tgt1 }}{% if rec.tgt2 %} / {{ rec.tgt2 }}{% endif %}</td>
+                        <td>
+                            {% if rec.current_price %}
+                                {{ "%.2f"|format(rec.current_price) }}
+                                <br><span class="muted">{{ rec.last_price_date or "" }}</span>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td><span class="badge {{ rec.status|lower|replace(' ', '-') }}">{{ rec.status }}</span></td>
+                        <td class="muted">
+                            SL: {{ rec.sl_hit_date or "-" }}<br>
+                            T1: {{ rec.tgt1_hit_date or "-" }}<br>
+                            T2: {{ rec.tgt2_hit_date or "-" }}
+                        </td>
+                        <td>
+                            <a class="secondary-button small-button" href="{{ url_for('edit_recommendation', rec_id=rec.id) }}">Edit</a>
+                            <form action="{{ url_for('delete_recommendation_route', rec_id=rec.id) }}" method="post" onsubmit="return confirm('Delete this recommendation?');">
+                                <button class="danger-button small-button" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="11" class="empty">No recommendations saved yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="table-section">
+    <h2>Recent Auto Events</h2>
+    <div class="event-list">
+        {% for event in events %}
+            <div class="event">
+                <strong>{{ event.event_type }}</strong>
+                <span>{{ event.symbol }} on {{ event.event_date }} at {{ event.event_price }}</span>
+            </div>
+        {% else %}
+            <p class="empty">Events will appear here after historical price data is available.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
